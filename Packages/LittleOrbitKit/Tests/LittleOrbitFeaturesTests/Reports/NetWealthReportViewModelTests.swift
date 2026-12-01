@@ -27,8 +27,8 @@ final class FakeNetWealthReportUseCase: LoadNetWealthReportUseCase {
     }
 }
 
-/// Made-up accounts as the consolidated criteria name them (comment 6738964162), in Asia/Calcutta; today is
-/// 25 Oct 2026.
+/// Made-up accounts as the consolidated criteria name them (comment 6738964162, check 18 as corrected in
+/// 7297866694), in Asia/Calcutta; today is 25 Oct 2026.
 @MainActor
 enum NetWealthViewFixture {
     static let zone = "Asia/Calcutta"
@@ -49,6 +49,7 @@ enum NetWealthViewFixture {
         includeInNetWorth: false,
     )
     static let euroCard = Account(name: "Euro Card", type: .creditCard, currencyCode: "EUR", openingBalance: 0)
+    static let rewardsCard = Account(name: "Rewards Card", type: .creditCard, currencyCode: "INR", openingBalance: 0)
 
     static func date(_ month: Int, _ day: Int, year: Int = 2026) -> Date {
         var calendar = Calendar(identifier: .gregorian)
@@ -73,7 +74,10 @@ enum NetWealthViewFixture {
         ]
     }
 
-    static func snapshot(_ accounts: [Account] = [savings, oldWallet, loanTracker, euroCard]) -> LedgerSnapshot {
+    static func snapshot(
+        _ accounts: [Account] = [savings, rewardsCard, oldWallet, loanTracker, euroCard],
+        transactions: [Transaction] = transactions,
+    ) -> LedgerSnapshot {
         LedgerSnapshot(accounts: accounts, transactions: transactions)
     }
 
@@ -108,7 +112,7 @@ struct NetWealthReportViewModelTests {
         #expect(model.title == "How is my net wealth changing?")
     }
 
-    @Test("Check 17: one point per month end, oldest first, each the INR sum only, with its change")
+    @Test("One point per month end, oldest first, each the INR sum only, with its change")
     func points() async {
         let model = N.model(FakeNetWealthReportUseCase(snapshot: N.snapshot()))
         await model.load()
@@ -142,12 +146,14 @@ struct NetWealthReportViewModelTests {
         #expect(model.seriesName == "Net wealth")
     }
 
-    @Test("Check 18: it opens on INR with USD as the default; the filter lists Everyday Savings and Old Wallet, ticked")
+    @Test("Check 18: it opens on INR with USD as the default; the filter lists the 3 counting INR accounts, ticked")
     func filter() async {
         let model = N.model(FakeNetWealthReportUseCase(snapshot: N.snapshot()))
         await model.load()
-        #expect(model.accounts.map(\.account.name) == ["Everyday Savings", "Old Wallet"])
-        #expect(model.accounts.map(\.isIncluded) == [true, true])
+        #expect(model.currencyCode == "INR")
+        #expect(model.accounts.map(\.account.name) == ["Everyday Savings", "Old Wallet", "Rewards Card"])
+        #expect(model.accounts.map(\.isIncluded) == [true, true, true])
+        #expect(model.accountsFooter == "Only INR accounts that count toward net wealth are listed.")
         #expect(model.accountsValue == "All")
         #expect(model.showsCurrencyPicker)
         #expect(model.currencies == ["EUR", "INR"])
@@ -160,7 +166,9 @@ struct NetWealthReportViewModelTests {
         await model.load()
         await model.setAccount(N.oldWallet.id, included: false)
         #expect(model.totalText == "₹7,500.00")
-        #expect(model.accountsValue == "1 of 2")
+        #expect(model.accountsValue == "2 of 3")
+        await model.setAccount(N.rewardsCard.id, included: false)
+        #expect(model.accountsValue == "1 of 3")
         #expect(!model.canUntick(N.savings.id))
         await model.setAccount(N.savings.id, included: false)
         #expect(fake.requests.last?.accounts.includes(N.savings.id) == true)
@@ -179,8 +187,9 @@ struct NetWealthReportViewModelTests {
         #expect(model.changeText == "Down €100.00 since May 2026")
         #expect(model.showsZeroLine)
         #expect(model.accounts.map(\.account.name) == ["Euro Card"])
+        #expect(model.accountsFooter == "Only EUR accounts that count toward net wealth are listed.")
         await model.selectCurrency("INR")
-        #expect(model.accounts.map(\.isIncluded) == [true, true])
+        #expect(model.accounts.map(\.isIncluded) == [true, true, true])
     }
 
     @Test("‹ › step by six months and keep the currency; a year preset titles the year")
@@ -269,5 +278,40 @@ struct NetWealthReportViewModelTests {
         )
         #expect(feature.netWealthQuestion == "How is my net wealth changing?")
         #expect(feature.makeNetWealthReport()?.period == .lastSixMonths)
+    }
+
+    @Test("Check 17 (gate) on every test account: ₹49,500.00, ₹53,500.00 without Rewards Card, −€120.00 in EUR")
+    func checkSeventeen() async {
+        let transactions = [
+            N.transaction(.income, 42_000, N.savings, 10, 1),
+            N.transaction(.expense, 500, N.oldWallet, 8, 1),
+            N.transaction(.expense, 4_000, N.rewardsCard, 10, 2),
+            N.transaction(.expense, 150_000, N.loanTracker, 9, 4),
+            N.transaction(.expense, 120, N.euroCard, 10, 3),
+        ]
+        let model = N.model(FakeNetWealthReportUseCase(snapshot: N.snapshot(transactions: transactions)))
+        await model.load()
+        #expect(model.totalText == "₹49,500.00")
+        #expect(model.accounts.map(\.account.name) == ["Everyday Savings", "Old Wallet", "Rewards Card"])
+        await model.setAccount(N.rewardsCard.id, included: false)
+        #expect(model.totalText == "₹53,500.00")
+        await model.selectCurrency("EUR")
+        #expect(model.totalText == "−€120.00")
+        #expect(model.points.last?.amountTone == .negative)
+    }
+
+    @Test("Change lines: Down since the first month; a row reads +… from, or No change from, the month before")
+    func changeLines() async {
+        // INR month ends: ₹50,000.00 (Apr), ₹51,000.00 (May and Jun), ₹48,000.00 (Oct).
+        let savings = Account(name: "Everyday Savings", type: .savings, currencyCode: "INR", openingBalance: 50_000)
+        let transactions = [
+            N.transaction(.income, 1_000, savings, 5, 10),
+            N.transaction(.expense, 3_000, savings, 10, 5),
+        ]
+        let model = N.model(FakeNetWealthReportUseCase(snapshot: N.snapshot([savings], transactions: transactions)))
+        await model.load()
+        #expect(model.changeText == "Down ₹3,000.00 since May 2026")
+        #expect(model.points.first?.changeText == "+₹1,000.00 from Apr 2026")
+        #expect(model.points.dropFirst().first?.changeText == "No change from May 2026")
     }
 }

@@ -3141,15 +3141,15 @@
         }
       }
     },
-    "Only %1$@ accounts included in net wealth are listed because the report shows %1$@.": {
-      "comment": "Net wealth report account filter footer: %1$@ is the shown currency code.",
+    "Only %@ accounts that count toward net wealth are listed.": {
+      "comment": "Net wealth report account filter footer: %@ is the shown currency code (“Only INR accounts that count toward net wealth are listed.”).",
       "extractionState": "manual",
       "generatesSymbol": false,
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only %1$@ accounts included in net wealth are listed because the report shows %1$@."
+            "value": "Only %@ accounts that count toward net wealth are listed."
           }
         }
       }

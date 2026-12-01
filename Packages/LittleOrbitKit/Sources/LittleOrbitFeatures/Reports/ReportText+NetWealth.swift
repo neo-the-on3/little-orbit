@@ -2,7 +2,8 @@ import Foundation
 import LittleOrbitDomain
 
 /// The wording of “How is my net wealth changing?” (#184 slice 6), from UI Designer's spec. D420.3 approved the
-/// captions and “Last 6 Months”; the other new strings are built as specced, and copy isn't a gate.
+/// captions, “No change since ‹month›” and “Last 6 Months”; UI Designer approved the row's “No change from
+/// ‹month›” and the accounts footer on #361. Copy isn't a gate.
 extension ReportText {
     static var netWealthQuestion: String {
         FeatureText.string(
@@ -92,11 +93,9 @@ extension ReportText {
         )
     }
 
-    /// “Only INR accounts included in net wealth are listed because the report shows INR.”
+    /// “Only INR accounts that count toward net wealth are listed.”: the account list's footer, in the shown
+    /// currency (UI Designer's sign-off on #361).
     static func netWealthAccountsFooter(currencyCode: String) -> String {
-        FeatureText.format(
-            "Only %1$@ accounts included in net wealth are listed because the report shows %1$@.",
-            currencyCode,
-        )
+        FeatureText.format("Only %@ accounts that count toward net wealth are listed.", currencyCode)
     }
 }

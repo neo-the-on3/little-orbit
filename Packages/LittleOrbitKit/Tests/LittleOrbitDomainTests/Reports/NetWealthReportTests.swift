@@ -3,8 +3,9 @@ import LittleOrbitDomain
 import Testing
 
 /// Made-up accounts for “How is my net wealth changing?” (#184 slice 6), as the consolidated criteria name them
-/// (comment 6738964162): Everyday Savings (INR), a hidden Old Wallet (INR), Loan Tracker (INR, Exclude from net
-/// wealth) and Euro Card (EUR). Dates are in Asia/Calcutta; today is 25 Oct 2026.
+/// (comment 6738964162, check 18 as corrected in 7297866694): Everyday Savings (INR), Rewards Card (INR), a hidden
+/// Old Wallet (INR), Loan Tracker (INR, Exclude from net wealth) and Euro Card (EUR). Dates are in Asia/Calcutta;
+/// today is 25 Oct 2026.
 enum NetWealthFixture {
     typealias F = TransactionFixture  // swiftlint:disable:this type_name
 
@@ -58,7 +59,7 @@ enum NetWealthFixture {
     }
 
     static func snapshot(
-        _ accounts: [Account] = [savings, oldWallet, loanTracker, euroCard],
+        _ accounts: [Account] = [savings, rewardsCard, oldWallet, loanTracker, euroCard],
         transactions: [Transaction] = transactions,
     ) -> LedgerSnapshot {
         LedgerSnapshot(accounts: accounts, transactions: transactions)
@@ -84,7 +85,7 @@ struct NetWealthReportTests {
     typealias N = NetWealthFixture  // swiftlint:disable:this type_name
     typealias F = TransactionFixture  // swiftlint:disable:this type_name
 
-    @Test("Check 17: each INR point is the sum of the counting INR balances at that month's end; EUR never added")
+    @Test("Each INR point is the sum of the counting INR balances at that month's end; EUR never added")
     func oneCurrencyAtATime() {
         let report = N.report(currency: "INR")
         #expect(report.currencyCode == "INR")
@@ -99,7 +100,7 @@ struct NetWealthReportTests {
         #expect(report.previousAmount == 12_000)
     }
 
-    @Test("Check 17: EUR is its own series, and a credit balance is negative")
+    @Test("EUR is its own series, and a credit balance is negative")
     func euroSeries() {
         let report = N.report(currency: "EUR")
         #expect(report.currencyCode == "EUR")
@@ -111,9 +112,10 @@ struct NetWealthReportTests {
     func filterAndOpeningCurrency() {
         let report = N.report()
         #expect(report.currencyCode == "INR")
-        #expect(report.accounts.map(\.account.name) == ["Everyday Savings", "Old Wallet"])
-        #expect(report.accounts.map(\.isIncluded) == [true, true])
-        #expect(!report.accounts.contains { $0.account.name == "Loan Tracker" })
+        #expect(report.accounts.map(\.account.name) == ["Everyday Savings", "Old Wallet", "Rewards Card"])
+        #expect(report.accounts.map(\.isIncluded) == [true, true, true])
+        #expect(report.accounts.map(\.account.isHidden) == [false, true, false])
+        #expect(!report.accounts.contains { $0.account.name == "Loan Tracker" || $0.account.name == "Euro Card" })
         #expect(report.currencies == ["EUR", "INR"])
     }
 
@@ -149,7 +151,7 @@ struct NetWealthReportTests {
         filter.set(false, for: N.oldWallet.id)
         let report = N.report(currency: "INR", accounts: filter)
         #expect(report.points.map(\.amount) == [10_000, 11_000, 10_700, 10_700, 10_700, 7_500])
-        #expect(report.accounts.map(\.isIncluded) == [true, false])
+        #expect(report.accounts.map(\.isIncluded) == [true, false, true])
         filter.set(true, for: N.oldWallet.id)
         #expect(N.report(currency: "INR", accounts: filter).points.last?.amount == 9_000)
     }
@@ -213,5 +215,47 @@ struct NetWealthReportTests {
             #expect(report.points.last?.amount == total.amount, "\(total.currencyCode)")
         }
         #expect(totals.map(\.currencyCode) == ["EUR", "INR"])
+    }
+
+    @Test(
+        "Check 17 (gate) on every test account: October is ₹49,500.00, ₹53,500.00 without Rewards Card, −€120.00 in EUR"
+    )
+    func checkSeventeen() {
+        // Month-end October 2026: Everyday Savings ₹52,000.00, Old Wallet ₹1,500.00, Rewards Card −₹4,000.00,
+        // Loan Tracker −₹2,00,000.00 (excluded) and Euro Card −€120.00.
+        let transactions = [
+            N.income(42_000, N.savings, 10, 1),
+            N.expense(500, N.oldWallet, 8, 1),
+            N.expense(4_000, N.rewardsCard, 10, 2),
+            N.expense(150_000, N.loanTracker, 9, 4),
+            N.expense(120, N.euroCard, 10, 3),
+        ]
+        let snapshot = N.snapshot(transactions: transactions)
+        let inr = N.report(snapshot, currency: "INR")
+        #expect(inr.points.last?.amount == 49_500)
+        #expect(inr.points.map(\.amount) == [12_000, 12_000, 12_000, 11_500, 11_500, 49_500])
+        var filter = ReportAccountFilter.all
+        filter.set(false, for: N.rewardsCard.id)
+        #expect(N.report(snapshot, currency: "INR", accounts: filter).points.last?.amount == 53_500)
+        let eur = N.report(snapshot, currency: "EUR")
+        #expect(eur.points.last?.amount == -120)
+        #expect(eur.accounts.map(\.account.name) == ["Euro Card"])
+    }
+
+    @Test("D146.8: an opening balance counts at month ends before the account's opening date, as the register's does")
+    func openingBalanceBeforeOpeningDate() throws {
+        let travel = Account(
+            name: "Travel Fund",
+            type: .savings,
+            currencyCode: "INR",
+            openingBalance: 20_000,
+            openingDate: F.date(2026, 9, 1),
+        )
+        let snapshot = N.snapshot([travel], transactions: [N.expense(2_500, travel, 8, 10)])
+        let report = N.report(snapshot, currency: "INR")
+        #expect(report.points.map(\.amount) == [20_000, 20_000, 20_000, 17_500, 17_500, 17_500])
+        for point in report.points {
+            #expect(try point.amount == AccountBalance.current(of: travel.id, in: snapshot, today: point.day))
+        }
     }
 }

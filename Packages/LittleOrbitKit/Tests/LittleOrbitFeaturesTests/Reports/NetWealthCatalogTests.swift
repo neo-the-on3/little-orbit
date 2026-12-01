@@ -11,11 +11,13 @@ struct NetWealthCatalogTests {
             "How is my net wealth changing?", "Net Wealth", "Last 6 Months", "Net wealth at the end of %1$@ · %2$@",
             "Up %1$@ since %2$@", "Down %1$@ since %2$@", "No change since %@", "%1$@ from %2$@", "No change from %@",
             "Net wealth", "Change", "No Net Wealth to Show", "Accounts you include in net wealth will appear here.",
-            "Only %1$@ accounts included in net wealth are listed because the report shows %1$@.",
+            "Only %@ accounts that count toward net wealth are listed.",
         ]
         for key in keys {
             #expect(entries[key] == [key], "\(key) is one entry with its English value")
         }
+        let replaced = "Only %1$@ accounts included in net wealth are listed because the report shows %1$@."
+        #expect(entries[replaced] == nil, "The first footer wording is gone (UI Designer's sign-off on #361)")
     }
 
     @Test("The table's Month and Net Wealth columns are their own keys, so they can't clash")
