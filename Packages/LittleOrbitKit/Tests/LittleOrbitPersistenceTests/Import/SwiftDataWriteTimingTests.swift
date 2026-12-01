@@ -10,9 +10,15 @@
     /// some tagged, some split, a few with an attachment, reopened as at launch. A single save stays under
     /// 100 ms, a 5,000-row import's commit under 2 s, its Undo Import under 1 s, the Redo of that Undo (the
     /// same rows put back, the same write as the commit) under 2 s, and a Bulk Edit of 3,334 rows, its Undo
-    /// and its Redo each under 2 s (`+BulkEdit`, D398). Wall-clock bounds, so the suite runs one test at a time and
-    /// prints the timings for the PR. Every bound goes through `TimingScale`: 1 on Tester2's Mac, which gates the
-    /// real bounds, and 3 on CI's slower runner (`LITTLE_ORBIT_TIMING_SCALE`, set only in ci.yml).
+    /// and its Redo each under 2 s (`+BulkEdit`, D398). The suite runs one test at a time and prints the timings for
+    /// the PR.
+    ///
+    /// #357: what gates is the path each write takes, which is the same on any machine at any load. Each action is
+    /// one incremental write with one `save()` (not the whole-store write), and a large one links its rows from
+    /// their parents and unlinks its deletes first, as `LedgerWriteTuning` picks (`LedgerWriteTrace`, from the
+    /// repository's test hooks). The times are reported against their bounds (`TimingScale.report`), and one over
+    /// its bound is a warning, not a failure, so a busy CI runner can't fail the suite. `LITTLE_ORBIT_TIMING_GATE=1`
+    /// gates them again, at `TimingScale`'s scale: 1 on Tester2's Mac, 3 on CI (`LITTLE_ORBIT_TIMING_SCALE`).
     ///
     /// Only with `LITTLE_ORBIT_TIMING_LADDER=1`, never in CI, it also times every write path at several sizes
     /// (by default 100, 500, 1,000 and 5,000 rows; `LITTLE_ORBIT_TIMING_SIZES=100,500` picks others), with a
@@ -152,9 +158,12 @@
             let redo: Duration
             /// Where each write's time went (`WritePhases`), for the ladder.
             var phases = ""
+            /// Each write's path against `LedgerWriteTuning`'s (#357); the ladder's overrides change it on purpose.
+            var problems: [String] = []
         }
 
-        /// Commits `count` made-up CSV rows (200 new payees), undoes them and puts them back, timing each.
+        /// Commits `count` made-up CSV rows (200 new payees), undoes them and puts them back, timing each and
+        /// checking each write's path.
         static func importAndUndo(
             _ count: Int,
             on repository: SwiftDataLedgerRepository,
@@ -176,6 +185,7 @@
             )
             #expect(preview.failedCount == 0)
             let clock = ContinuousClock()
+            var before = try repository.load()
             let phases = WritePhases(on: repository)
             defer { phases.stop() }
             var receipt: ImportReceipt?
@@ -190,20 +200,26 @@
             #expect(imported.importedCount == count)
             #expect(try repository.transactions().count == existing + count)
             let committed = phases.summary
+            var problems = try phases.problems("import: commit", from: before)
+            before = try repository.load()
             phases.begin()
             let undo = try clock.measure { try useCases.ledger.undo(imported) }
             let undone = phases.summary
+            problems += try phases.problems("import: undo", from: before)
             #expect(try repository.transactions().count == existing)
             #expect(try repository.payees().count == 300)
+            before = try repository.load()
             phases.begin()
             let redo = try clock.measure { try repository.redoImport(imported) }
             let redone = phases.summary
+            problems += try phases.problems("import: redo", from: before)
             #expect(try repository.transactions().count == existing + count)
             return ImportTiming(
                 commit: commit,
                 undo: undo,
                 redo: redo,
                 phases: "commit [\(committed)], undo [\(undone)], redo [\(redone)]",
+                problems: problems,
             )
         }
 
@@ -214,24 +230,36 @@
             let account = try #require(try repository.accounts().first)
             let payee = try #require(try repository.payees().first)
             let clock = ContinuousClock()
+            let phases = WritePhases(on: repository)
+            defer { phases.stop() }
+            var problems: [String] = []
+            // One action, timed, with its write's path checked (#357).
+            func timed(_ name: String, _ action: () throws -> Void) throws -> Duration {
+                let before = try repository.load()
+                phases.begin()
+                let time = try clock.measure { try action() }
+                problems += try phases.problems(name, from: before)
+                return time
+            }
             var lunch = Transaction(
                 amount: 250,
                 timeZoneID: Self.zone.identifier,
                 accountID: account.id,
                 payeeID: payee.id,
             )
-            let insert = try clock.measure { try repository.saveTransaction(lunch) }
+            let insert = try timed("one save: insert") { try repository.saveTransaction(lunch) }
             lunch.details = "Lunch"
             lunch.amount = 275
-            let edit = try clock.measure { try repository.saveTransaction(lunch) }
-            let delete = try clock.measure { try repository.deleteTransaction(id: lunch.id) }
+            let edit = try timed("one save: edit") { try repository.saveTransaction(lunch) }
+            let delete = try timed("one save: delete") { try repository.deleteTransaction(id: lunch.id) }
             print("SwiftData timing: one save into \(Self.existing): insert \(insert), edit \(edit), delete \(delete)")
             // A one-row write stays on the one-by-one path whatever the large-write thresholds become.
             #expect(LedgerWriteTuning.deletePath(forDeleting: 1) == .oneByOne)
             #expect(!LedgerWriteTuning.linksFromParents(forLinking: 1))
-            try TimingScale.expect("one save: insert", insert, under: .milliseconds(100))
-            try TimingScale.expect("one save: edit", edit, under: .milliseconds(100))
-            try TimingScale.expect("one save: delete", delete, under: .milliseconds(100))
+            #expect(problems.isEmpty, "\(problems)")
+            try TimingScale.report("one save: insert", insert, under: .milliseconds(100))
+            try TimingScale.report("one save: edit", edit, under: .milliseconds(100))
+            try TimingScale.report("one save: delete", delete, under: .milliseconds(100))
             #expect(try repository.transactions().count == Self.existing)
         }
 
@@ -244,10 +272,12 @@
                 "SwiftData timing: \(Self.rows) rows into \(Self.existing): "
                     + "commit \(timing.commit), undo \(timing.undo), redo \(timing.redo)"
             )
-            try TimingScale.expect("import: commit", timing.commit, under: Self.importWriteBound)
-            try TimingScale.expect("import: undo", timing.undo, under: .seconds(1))
+            // #357: each write one incremental save, linked from the parents, Undo's deletes unlinked first (#265).
+            #expect(timing.problems.isEmpty, "\(timing.problems)")
+            try TimingScale.report("import: commit", timing.commit, under: Self.importWriteBound)
+            try TimingScale.report("import: undo", timing.undo, under: .seconds(1))
             // Redo puts the same rows back as new records, so it shares the commit's bound, not Undo's.
-            try TimingScale.expect("import: redo", timing.redo, under: Self.importWriteBound)
+            try TimingScale.report("import: redo", timing.redo, under: Self.importWriteBound)
         }
 
         static var ladderSizes: [Int] {
