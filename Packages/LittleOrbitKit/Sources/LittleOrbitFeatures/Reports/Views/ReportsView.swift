@@ -20,6 +20,13 @@
                 } label: {
                     Label(feature.spendingQuestion, systemImage: "cart.fill")
                 }
+                if let netWealth = feature.makeNetWealthReport() {
+                    NavigationLink {
+                        NetWealthReportView(model: netWealth, updates: feature.updates)
+                    } label: {
+                        Label(feature.netWealthQuestion, systemImage: "chart.line.uptrend.xyaxis")
+                    }
+                }
             }
             .navigationTitle(feature.title)
         }
