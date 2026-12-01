@@ -29,6 +29,11 @@ public final class ReportsFeature {
     public var title: String { ReportText.reportsTitle }
     public var spendingQuestion: String { ReportText.spendingQuestion }
 
+    /// Whether the Reports list shows its reports or “No Reports Yet” (#184 check 19).
+    public func makeStart() -> ReportsStartModel {
+        ReportsStartModel(useCase: spendingReport)
+    }
+
     public func makeSpendingReport() -> SpendingReportViewModel {
         SpendingReportViewModel(useCase: spendingReport, locale: locale, timeZone: timeZone, now: now)
     }
