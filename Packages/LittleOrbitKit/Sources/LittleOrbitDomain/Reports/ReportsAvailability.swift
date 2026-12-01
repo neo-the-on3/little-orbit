@@ -2,7 +2,7 @@ import Foundation
 
 /// Whether Reports has anything to show yet (#184 check 19, D420.2). A fresh install has no accounts; once there's
 /// one, Reports waits for the first transaction; after that it lists the reports.
-public enum ReportsStart: Equatable, Sendable {
+public enum ReportsAvailability: Equatable, Sendable {
     /// No account, deleted ones aside: the empty state offers Add Account.
     case noAccounts
     /// Accounts, hidden ones included, but no transaction in any of them: the empty state offers Add Transaction.
@@ -26,13 +26,5 @@ public enum ReportsStart: Equatable, Sendable {
                     }
         }
         self = hasTransaction ? .ready : .noTransactions
-    }
-}
-
-extension LoadSpendingReportUseCase {
-    /// A source that can't tell shows the reports list, as before #184 check 19. The app's source reads its ledger
-    /// (`DefaultLoadSpendingReportUseCase`).
-    public func reportsStart() async throws -> ReportsStart {
-        .ready
     }
 }

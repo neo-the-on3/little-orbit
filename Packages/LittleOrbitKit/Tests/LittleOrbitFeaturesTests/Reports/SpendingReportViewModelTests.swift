@@ -33,6 +33,8 @@ final class FakeSpendingReportUseCase: LoadSpendingReportUseCase {
         }
         return SpendingReportBuilder.entries(in: snapshot, query: query, categoryID: categoryID)
     }
+
+    func reportsAvailability() async throws -> ReportsAvailability { ReportsAvailability(snapshot: snapshot) }
 }
 
 /// Made-up data in Asia/Calcutta: invented names only.

@@ -80,9 +80,9 @@ public final class ReportsStartModel {
     public func load() async {
         loadCount += 1
         let current = loadCount
-        let start: ReportsStart
+        let start: ReportsAvailability
         do {
-            start = try await useCase.reportsStart()
+            start = try await useCase.reportsAvailability()
         } catch is CancellationError {
             return
         } catch {

@@ -21,12 +21,12 @@ final class FakeReportsStartUseCase: LoadSpendingReportUseCase {
         []
     }
 
-    func reportsStart() async throws -> ReportsStart {
+    func reportsAvailability() async throws -> ReportsAvailability {
         startReads += 1
         if fails {
             throw Failure()
         }
-        return ReportsStart(snapshot: snapshot)
+        return ReportsAvailability(snapshot: snapshot)
     }
 }
 
@@ -120,9 +120,43 @@ struct ReportsStartModelTests {
         #expect(!model.isLoading)
     }
 
-    @Test("A use case that can't tell keeps the reports list, as before")
-    func defaultUseCase() async {
-        let model = ReportsStartModel(useCase: FakeSpendingReportUseCase(snapshot: LedgerSnapshot()))
+    @Test("Deleting the last transaction while Reports is open brings No Reports Yet back")
+    func deleteLastTransactionLive() async {
+        let useCase = FakeReportsStartUseCase()
+        let expense = Self.expense()
+        useCase.snapshot = LedgerSnapshot(accounts: [Self.savings], transactions: [expense])
+        let model = ReportsStartModel(useCase: useCase)
+        await model.load(at: 0)
+        #expect(model.showsReports)
+        useCase.snapshot.transactions[0].deletedAt = Date()
+        await model.load(at: 1)
+        #expect(model.emptyState?.title == "No Reports Yet")
+        #expect(model.emptyState?.action == .addTransaction)
+        #expect(!model.showsReports)
+    }
+
+    @Test("Deleting the last transaction elsewhere shows No Reports Yet when Reports opens again")
+    func deleteLastTransactionReopen() async {
+        let useCase = FakeReportsStartUseCase()
+        useCase.snapshot = LedgerSnapshot(accounts: [Self.savings], transactions: [Self.expense()])
+        let model = ReportsStartModel(useCase: useCase)
+        await model.load()
+        #expect(model.showsReports)
+        useCase.snapshot.transactions[0].deletedAt = Date()
+        await model.load()
+        #expect(model.emptyState?.action == .addTransaction)
+    }
+
+    @Test("A failed check after No Reports Yet shows the list, never a stale empty state")
+    func readFailsAfterEmptyState() async {
+        let useCase = FakeReportsStartUseCase()
+        let model = ReportsStartModel(useCase: useCase)
+        await model.load(at: 0)
+        #expect(model.emptyState?.action == .addAccount)
+        useCase.fails = true
+        await model.load(at: 1)
+        #expect(model.emptyState == nil)
+        #expect(model.showsReports)
         await model.load()
         #expect(model.emptyState == nil)
         #expect(model.showsReports)
@@ -137,9 +171,13 @@ struct ReportsStartModelTests {
         try repository.saveAccount(Self.savings)
         await model.load(at: 1)
         #expect(model.emptyState?.action == .addTransaction)
-        try repository.saveTransaction(Self.expense())
+        let expense = Self.expense()
+        try repository.saveTransaction(expense)
         await model.load(at: 2)
         #expect(model.emptyState == nil)
+        try repository.deleteTransaction(id: expense.id)
+        await model.load(at: 3)
+        #expect(model.emptyState?.action == .addTransaction)
     }
 
     @Test("The Reports feature makes the start model over its own use case")

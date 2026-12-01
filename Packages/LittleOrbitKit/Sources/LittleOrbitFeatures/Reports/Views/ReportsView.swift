@@ -10,22 +10,24 @@
     public struct ReportsView: View {
         private let feature: ReportsFeature
         private let startActions: ReportsStartActions?
-        /// Whether the reports or “No Reports Yet” show (#184 check 19).
-        @State private var start: ReportsStartModel
+        /// Whether the reports or “No Reports Yet” show (#184 check 19). Made once, on the first appearance, so
+        /// SwiftUI re-creating this view doesn't build a model it then throws away.
+        @State private var start: ReportsStartModel?
 
         /// `startActions` gives “No Reports Yet” its Add Account and Add Transaction button.
         public init(feature: ReportsFeature, startActions: ReportsStartActions? = nil) {
             self.feature = feature
             self.startActions = startActions
-            _start = State(initialValue: feature.makeStart())
         }
 
         public var body: some View {
-            // One container, so the read below runs once each time Reports appears, whichever content shows.
+            // One container, so the read below runs once each time Reports appears, whichever content shows. The
+            // clear base gives it a size before the first read, when neither shows.
             ZStack {
-                if let empty = start.emptyState {
+                Color.clear
+                if let empty = start?.emptyState {
                     ReportsEmptyView(state: empty, actions: startActions)
-                } else if start.showsReports {
+                } else if start?.showsReports == true {
                     List {
                         NavigationLink {
                             SpendingReportView(feature: feature)
@@ -38,10 +40,14 @@
             .navigationTitle(feature.title)
             // Coming back to Reports reads the ledger again, and so does any change to the shared store, from any
             // window: an added account turns Add Account into Add Transaction, the first transaction brings the list.
-            .task { await start.load() }
+            .task {
+                let model = start ?? feature.makeStart()
+                start = model
+                await model.load()
+            }
             .onChange(of: feature.updates.revision) {
                 let revision = feature.updates.revision
-                Task { await start.load(at: revision) }
+                Task { await start?.load(at: revision) }
             }
         }
     }

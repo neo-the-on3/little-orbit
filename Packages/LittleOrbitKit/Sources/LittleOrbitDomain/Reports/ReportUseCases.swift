@@ -10,7 +10,7 @@ public protocol LoadSpendingReportUseCase: Sendable {
     /// The transactions behind one row of `query`'s report (`categoryID` `nil` is Uncategorised), newest first.
     func spendingEntries(_ query: SpendingReportQuery, categoryID: UUID?) async throws -> [SpendingReportEntry]
     /// Whether the ledger has an account and a transaction yet, for the Reports list's “No Reports Yet” (#184).
-    func reportsStart() async throws -> ReportsStart
+    func reportsAvailability() async throws -> ReportsAvailability
 }
 
 @MainActor
@@ -47,9 +47,9 @@ public struct DefaultLoadSpendingReportUseCase: LoadSpendingReportUseCase {
         }
     }
 
-    public func reportsStart() async throws -> ReportsStart {
+    public func reportsAvailability() async throws -> ReportsAvailability {
         let snapshot = try source.backupSnapshot()
-        return try await ReportWork.offMain { ReportsStart(snapshot: snapshot) }
+        return try await ReportWork.offMain { ReportsAvailability(snapshot: snapshot) }
     }
 }
 
