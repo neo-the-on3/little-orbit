@@ -83,22 +83,24 @@ struct UndoMenuRefresherTests {
     /// Fails, and stops the test before it posts from the main actor, unless the refresher observes on the posting
     /// thread. The probe posts from its own thread, so a queue hop can't hold up the main actor: the observer then
     /// runs elsewhere, or `post` never returns and the 5-second bound ends the wait. A passing run never waits on it.
+    /// The observer knows the poster by identity, not by name (#370): on Linux, Foundation drops a name a new thread
+    /// gives itself before `start()` has stored its handle, which a loaded machine allows, while `Thread.current` is
+    /// the started `Thread` from the block's first line on every platform.
     static func requirePostingThread() async throws {
         let center = NotificationCenter()
         let name = Notification.Name("test.postingThreadProbe")
-        let poster = "lo.b1.poster"  // Under 16 bytes: Linux keeps thread names that short.
         let (events, sink) = AsyncStream.makeStream(of: ProbeEvent.self)
-        let refresher = UndoMenuRefresher(center: center, names: [name]) {
-            sink.yield(.observed(onPostingThread: Thread.current.name == poster))
-            return false
-        } read: {
-            UndoMenuItems(FakeUndoManager(), gateClosed: false)
-        }
         let thread = Thread {
-            Thread.current.name = poster
             center.post(name: name, object: nil)
             sink.yield(.posted)
             sink.finish()
+        }
+        let poster = ObjectIdentifier(thread)
+        let refresher = UndoMenuRefresher(center: center, names: [name]) {
+            sink.yield(.observed(onPostingThread: ObjectIdentifier(Thread.current) == poster))
+            return false
+        } read: {
+            UndoMenuItems(FakeUndoManager(), gateClosed: false)
         }
         thread.start()
         let bound = Task {
@@ -110,7 +112,7 @@ struct UndoMenuRefresherTests {
             seen.append(event)
         }
         bound.cancel()
-        withExtendedLifetime(refresher) {}
+        withExtendedLifetime((refresher, thread)) {}
         try #require(
             seen == [.observed(onPostingThread: true), .posted],
             "The observer runs on the posting thread before post returns (no queue: .main)",
