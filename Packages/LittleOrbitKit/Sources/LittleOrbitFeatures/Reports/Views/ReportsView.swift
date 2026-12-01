@@ -5,23 +5,50 @@
 
     /// Reports (#27 core). For Monday it lists one report, “What do I spend my money on?”; the other reports
     /// are a Follow-up to #27. iOS pushes it from the Accounts home, and macOS shows it for the sidebar's
-    /// Reports item, inside its own navigation stack.
+    /// Reports item, inside its own navigation stack. Until there's a transaction it shows “No Reports Yet”
+    /// instead (#184 check 19).
     public struct ReportsView: View {
         private let feature: ReportsFeature
+        private let startActions: ReportsStartActions?
+        /// Whether the reports or “No Reports Yet” show (#184 check 19). Made once, on the first appearance, so
+        /// SwiftUI re-creating this view doesn't build a model it then throws away.
+        @State private var start: ReportsStartModel?
 
-        public init(feature: ReportsFeature) {
+        /// `startActions` gives “No Reports Yet” its Add Account and Add Transaction button.
+        public init(feature: ReportsFeature, startActions: ReportsStartActions? = nil) {
             self.feature = feature
+            self.startActions = startActions
         }
 
         public var body: some View {
-            List {
-                NavigationLink {
-                    SpendingReportView(feature: feature)
-                } label: {
-                    Label(feature.spendingQuestion, systemImage: "cart.fill")
+            // One container, so the read below runs once each time Reports appears, whichever content shows. The
+            // clear base gives it a size before the first read, when neither shows.
+            ZStack {
+                Color.clear
+                if let empty = start?.emptyState {
+                    ReportsEmptyView(state: empty, actions: startActions)
+                } else if start?.showsReports == true {
+                    List {
+                        NavigationLink {
+                            SpendingReportView(feature: feature)
+                        } label: {
+                            Label(feature.spendingQuestion, systemImage: "cart.fill")
+                        }
+                    }
                 }
             }
             .navigationTitle(feature.title)
+            // Coming back to Reports reads the ledger again, and so does any change to the shared store, from any
+            // window: an added account turns Add Account into Add Transaction, the first transaction brings the list.
+            .task {
+                let model = start ?? feature.makeStart()
+                start = model
+                await model.load()
+            }
+            .onChange(of: feature.updates.revision) {
+                let revision = feature.updates.revision
+                Task { await start?.load(at: revision) }
+            }
         }
     }
 

@@ -343,6 +343,18 @@
             }
         }
 
+        /// “No Reports Yet” opens this screen's own account form and entry sheet (#184 check 19).
+        private var reportsStartActions: ReportsStartActions {
+            ReportsStartActions(
+                addAccount: {
+                    formSheet = AccountFormSheet(model: feature.makeForm(model.isFirstRun ? .firstAccount : .new))
+                },
+                addTransaction: {
+                    transactionSheet = TransactionFormSheet(model: transactions.makeForm(.new(accountID: nil)))
+                },
+            )
+        }
+
         /// The List's edit mode mirrors the view model's reorder state (D151): Edit enters it, Done leaves it.
         private var reorderMode: Binding<EditMode> {
             Binding(
@@ -382,7 +394,7 @@
                 }
             case .home(let destination):
                 if destination == .reports, let reports {
-                    ReportsView(feature: reports)
+                    ReportsView(feature: reports, startActions: reportsStartActions)
                 } else {
                     UpcomingFeatureView(
                         title: destination.title,

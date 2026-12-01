@@ -1058,6 +1058,32 @@
         }
       }
     },
+    "No Reports Yet": {
+      "comment": "Reports list empty state title on a fresh install, above “Reports fill in as you add transactions.” (D420.2).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Reports Yet"
+          }
+        }
+      }
+    },
+    "Reports fill in as you add transactions.": {
+      "comment": "Reports list empty state message, under “No Reports Yet” (D420.2).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reports fill in as you add transactions."
+          }
+        }
+      }
+    },
     "all accounts": {
       "comment": "Report captions’ account part, “Spent in October 2026 · all accounts · INR”: every listed account counts.",
       "extractionState": "manual",
@@ -3007,6 +3033,32 @@
           "stringUnit": {
             "state": "translated",
             "value": "All"
+          }
+        }
+      }
+    },
+    "report.empty.addAccount": {
+      "comment": "Reports list empty state button with no accounts yet: opens the new-account form (D420.2).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Account"
+          }
+        }
+      }
+    },
+    "report.empty.addTransaction": {
+      "comment": "Reports list empty state button once there’s an account but no transaction: opens the new-transaction sheet (D420.2).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Transaction"
           }
         }
       }

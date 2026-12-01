@@ -31,6 +31,8 @@ final class GatedSpendingReportUseCase: LoadSpendingReportUseCase {
         return SpendingReportBuilder.entries(in: snapshot, query: query, categoryID: categoryID)
     }
 
+    func reportsAvailability() async throws -> ReportsAvailability { ReportsAvailability(snapshot: snapshot) }
+
     /// Lets the held read numbered `call` (1 for the first held read) finish.
     func release(_ call: Int) {
         gates.removeValue(forKey: call)?.resume()

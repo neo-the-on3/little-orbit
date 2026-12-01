@@ -9,6 +9,8 @@
         @State private var model: AccountsViewModel
         @State private var selection: AccountsRoute? = .allTransactions
         @State private var formSheet: AccountFormSheet?
+        /// The new-transaction sheet “No Reports Yet” opens (#184 check 19).
+        @State private var transactionSheet: TransactionFormSheet?
         /// The Scheduled detail's stack (S33). A tap sets it with the sidebar selection, in one update, so a stack
         /// built for that selection starts with the item on it (Tester 6419979176).
         @State private var scheduledPath: [ScheduledRoute] = []
@@ -98,6 +100,16 @@
                 }
                 .openSheet(hasUnsavedEdits: { sheet.model.hasUnsavedEdits }, close: { formSheet = nil })
             }
+            .sheet(item: $transactionSheet) { sheet in
+                TransactionFormView(
+                    model: sheet.model,
+                    onSaved: { change in
+                        undoHistory.record(change)
+                        model.load()
+                    },
+                )
+                .openSheet(hasUnsavedEdits: { sheet.model.hasUnsavedEdits }, close: { transactionSheet = nil })
+            }
             // From the sidebar's context menu; the edit sheet shows its own.
             .accountDeleteAlert(deleteConfirmation, model: model, isActive: formSheet == nil) { _, change in
                 deleted(change)
@@ -130,6 +142,18 @@
                     open(held)
                 }
             }
+        }
+
+        /// “No Reports Yet” opens this window's account form and a new-transaction sheet (#184 check 19).
+        private var reportsStartActions: ReportsStartActions {
+            ReportsStartActions(
+                addAccount: {
+                    formSheet = AccountFormSheet(model: feature.makeForm(model.isFirstRun ? .firstAccount : .new))
+                },
+                addTransaction: {
+                    transactionSheet = TransactionFormSheet(model: transactions.makeForm(.new(accountID: nil)))
+                },
+            )
         }
 
         private func takeReminder() {
@@ -300,7 +324,7 @@
                 if destination == .reports, let reports {
                     // Its own stack, so a category's transactions push inside the detail pane.
                     NavigationStack {
-                        ReportsView(feature: reports)
+                        ReportsView(feature: reports, startActions: reportsStartActions)
                     }
                 } else {
                     UpcomingFeatureView(
