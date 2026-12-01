@@ -229,7 +229,7 @@ struct BackupFolderServiceTests {
     func lockedFiles() async throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("backup-tests-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try LockedFilesStorage(folder: folder)
         let harness = try BackupHarness(storage: storage)
         let backup = try await harness.service.backUpNow()

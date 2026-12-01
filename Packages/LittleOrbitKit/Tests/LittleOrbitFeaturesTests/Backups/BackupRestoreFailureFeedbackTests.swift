@@ -83,12 +83,17 @@ private final class FailingRestore: RestoreBackupUseCase {
 /// `onDismiss`, or the confirmation's binding clearing (Tech Architect).
 @MainActor
 @Suite("A restore's error shows once the confirmation and progress have closed (Tester F1)", .timeLimit(.minutes(2)))
-struct BackupRestoreFailureFeedbackTests {
+final class BackupRestoreFailureFeedbackTests {
     private let folder: URL
 
     init() throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("picked-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    /// Swift Testing makes a new instance per test, so the picked folder goes after each one, passed or failed.
+    deinit {
+        try? FileManager.default.removeItem(at: folder)
     }
 
     private func pickedFile() async throws -> URL {

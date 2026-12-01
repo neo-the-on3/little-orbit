@@ -124,7 +124,7 @@ struct BackupBeforeRestoreWriteTests {
         defer { try? FileManager.default.removeItem(at: picked) }
         let url = try await pickedFile(in: picked)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("failing-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try FailingWriteStorage(folder: folder, failure: CocoaError(.fileWriteNoPermission))
         let harness = try BackupHarness(storage: storage)
         let backup = try await harness.service.backUpNow()
@@ -143,7 +143,7 @@ struct BackupBeforeRestoreWriteTests {
     @Test("The fake failing write in the window: Couldn’t Restore, no system text")
     func failingWriteInWindow() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("failing-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try FailingWriteStorage(
             folder: folder,
             failure: CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: "/x/Backups.staging/A.tmp"]),
@@ -162,7 +162,7 @@ struct BackupBeforeRestoreWriteTests {
     @Test("Cancelling while the Before restore backup is written still ends with CancellationError")
     func cancellationPassesThrough() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("failing-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try FailingWriteStorage(folder: folder, failure: CancellationError())
         let harness = try BackupHarness(storage: storage)
         let backup = try await harness.service.backUpNow()

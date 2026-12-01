@@ -229,7 +229,7 @@ struct BackupServiceTests {
     )
     func fullDiskBeforeRestore() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("filling-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try FillingDiskStorage(folder: folder)
         let harness = try BackupHarness(storage: storage)
         let backup = try await harness.service.backUpNow()
