@@ -22,7 +22,7 @@ struct BackupD208ReadTests {
 
     @Test("Restoring a stored backup that can't be read shows Couldn’t Open Backup; it stays restorable (D208.2)")
     func storedRestoreReadError() async throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try LockedFilesStorage(folder: folder)
         let harness = try BackupHarness(storage: storage)
         let backup = try await harness.service.backUpNow()
@@ -53,7 +53,7 @@ struct BackupD208ReadTests {
 
     @Test("Lowering N while a backup can't be read shows Couldn’t Delete Old Backups and changes nothing (D208.3)")
     func lowerWhileUnreadable() async throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try LockedFilesStorage(folder: folder)
         let harness = try BackupHarness(storage: storage)
         try await automaticBackups(harness, count: 3)
@@ -79,7 +79,7 @@ struct BackupD208ReadTests {
 
     @Test("A backup that can't be read after Delete 2 Backups? shows the same alert, with the setting kept (D208.3)")
     func confirmWhileUnreadable() async throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try LockedFilesStorage(folder: folder)
         let harness = try BackupHarness(storage: storage)
         try await automaticBackups(harness, count: 3)

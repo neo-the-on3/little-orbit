@@ -15,6 +15,7 @@ struct BackupExportSystemCopyTests {
     private struct Setup {
         let harness: BackupHarness
         let tmp: URL
+        let folder: URL
         let backup: BackupRecord
         let model: BackupsViewModel
     }
@@ -29,7 +30,13 @@ struct BackupExportSystemCopyTests {
         let storage = try FileBackupStorage(folder: folder, systemTemporaryFolder: tmp)
         let harness = try BackupHarness(storage: storage)
         let backup = try await harness.service.backUpNow()
-        return Setup(harness: harness, tmp: tmp, backup: backup, model: harness.viewModel())
+        return Setup(harness: harness, tmp: tmp, folder: folder, backup: backup, model: harness.viewModel())
+    }
+
+    /// Removes the test's system temporary folder, its Backups folder and that folder's staging folder.
+    private func remove(_ setup: Setup) {
+        try? manager.removeItem(at: setup.tmp)
+        removeBackupFolder(setup.folder)
     }
 
     /// What `fileExporter` does while its panel is up: a copy of the file, under its suggested name.
@@ -51,7 +58,7 @@ struct BackupExportSystemCopyTests {
     @Test("Cancel, then Save: each removes the panel's copy and its folder")
     func removedAfterEachCallback() async throws {
         let setup = try await setUp()
-        defer { try? manager.removeItem(at: setup.tmp) }
+        defer { remove(setup) }
         let window = BackupsWindow(model: setup.model)
 
         try await export(window, setup.backup.id)
@@ -69,7 +76,7 @@ struct BackupExportSystemCopyTests {
     @Test("A copy left by an earlier panel goes at the next export")
     func removedAtNextExport() async throws {
         let setup = try await setUp()
-        defer { try? manager.removeItem(at: setup.tmp) }
+        defer { remove(setup) }
         let left = setup.tmp.appendingPathComponent(UUID().uuidString)
             .appendingPathComponent("little-orbit 2026-10-05 1000.littleorbit-backup")
         try manager.createDirectory(at: left.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -82,7 +89,7 @@ struct BackupExportSystemCopyTests {
     @Test("Another window's panel still up: its copy stays until that panel closes")
     func otherPanelKeepsItsCopy() async throws {
         let setup = try await setUp()
-        defer { try? manager.removeItem(at: setup.tmp) }
+        defer { remove(setup) }
         let other = try await setup.harness.service.backUpNow()
         let first = BackupsWindow(model: setup.model)
         let second = BackupsWindow(model: setup.model)

@@ -131,7 +131,7 @@ struct BackupMemoryTests {
     func noWholeFolderReads() async throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("backup-reads-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         let storage = try CountingReadsStorage(folder: folder)
         let harness = try BackupHarness(storage: storage)
         harness.settings.setRetention(BackupRetention(recentAutomatic: 1, monthlyMonths: 0))

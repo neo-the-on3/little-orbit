@@ -46,7 +46,7 @@ private struct UnexpectedReaderError: LocalizedError {
 /// D197's update alert. Each leaves the data unchanged, and none is the generic error alert.
 @MainActor
 @Suite("Picked file alerts (D207.2)", .timeLimit(.minutes(2)))
-struct BackupPickedFileAlertTests {
+final class BackupPickedFileAlertTests {
     private let harness: BackupHarness
     private let folder: URL
 
@@ -54,6 +54,11 @@ struct BackupPickedFileAlertTests {
         harness = try BackupHarness()
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("picked-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    /// Swift Testing makes a new instance per test, so the picked folder goes after each one, passed or failed.
+    deinit {
+        try? FileManager.default.removeItem(at: folder)
     }
 
     private func picked(_ data: Data) throws -> URL {

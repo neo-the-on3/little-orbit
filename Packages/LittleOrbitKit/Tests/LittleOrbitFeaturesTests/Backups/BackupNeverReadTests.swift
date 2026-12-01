@@ -30,6 +30,7 @@ struct BackupNeverReadTests {
     func folderDateAndSize() async throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("backup-tests-\(UUID().uuidString)", isDirectory: true)
+        defer { removeBackupFolder(folder) }
         let storage = try ListingOverrideStorage(folder: folder)
         let harness = try BackupHarness(storage: storage)
         let backup = try await harness.service.backUpNow()
@@ -56,6 +57,7 @@ struct BackupNeverReadTests {
     func nothingReadable() async throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("backup-tests-\(UUID().uuidString)", isDirectory: true)
+        defer { removeBackupFolder(folder) }
         let storage = try ListingOverrideStorage(folder: folder)
         let harness = try BackupHarness(storage: storage)
         let backup = try await harness.service.backUpNow()

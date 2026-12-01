@@ -93,7 +93,7 @@ struct BackupPermissionReadTests {
     func writeCodeFromARead() async throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("backup-tests-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { removeBackupFolder(folder) }
         // As the file store throws it: wrapped, because it came from reading one of the backup's files.
         let storage = try LockedFilesStorage(folder: folder, failure: BackupFileReadError(Self.writeCodeDenial))
         let harness = try BackupHarness(storage: storage)
@@ -118,7 +118,7 @@ struct BackupPermissionReadTests {
         for code in [POSIXErrorCode.EPERM, .EACCES] {
             let folder = FileManager.default.temporaryDirectory
                 .appendingPathComponent("backup-tests-\(UUID().uuidString)", isDirectory: true)
-            defer { try? FileManager.default.removeItem(at: folder) }
+            defer { removeBackupFolder(folder) }
             let storage = try LockedFilesStorage(folder: folder, failure: POSIXError(code))
             let harness = try BackupHarness(storage: storage)
             let backup = try await harness.service.backUpNow()
