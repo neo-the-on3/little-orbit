@@ -132,6 +132,11 @@ public final class TransactionSearchViewModel {
     /// Whether the table shows day headers: only for a date sort, in either direction (S63).
     public var showsDayHeaders: Bool { sortOrder.first.map { $0.keyPath == \SearchTableRow.date } ?? true }
 
+    #if DEBUG
+        /// Debug builds only: the switch that makes the read fail, when the App wrapped search in it (D454 testing).
+        public var debugReadFailure: SearchReadFailureSwitch? { search as? SearchReadFailureSwitch }
+    #endif
+
     /// Export CSV is offered when it's wired in and something matched (D321: no results shows nothing else).
     public var canExport: Bool { exporting != nil && summary != nil }
 

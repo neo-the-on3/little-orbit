@@ -34,6 +34,14 @@
         var body: some View {
             results
                 .overlay { emptyState }
+                #if DEBUG
+                    // Debug builds only: the search read-failure switch, when the launch argument turned it on (D454).
+                    .safeAreaInset(edge: .bottom) {
+                        if let failure = model.debugReadFailure {
+                            SearchReadFailureToggle(failure: failure)
+                        }
+                    }
+                #endif
                 #if os(macOS)
                     // The footer shows only while a result is upcoming, and leaves no space otherwise (S85, S88).
                     .safeAreaInset(edge: .bottom) {
