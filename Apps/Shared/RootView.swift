@@ -186,7 +186,7 @@
                     while: { showUpcoming.showsUpcoming },
                 ),
                 categoryPicking: CategoryPickingUseCases(load: editing, edit: editing),
-                search: DefaultSearchTransactionsUseCase(repository: repository),
+                search: makeSearch(repository: repository),
                 exportSearch: DefaultExportSearchResultsUseCase(),
             )
         }
