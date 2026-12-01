@@ -90,9 +90,13 @@ enum BulkEditUseCaseTiming {
 
     /// Apply, with what recording its Undo step reads (its impact and outcome), then Undo and Redo, each timed.
     /// Each runs the batch path wholly on the main actor (`apply(_:)`, `revert(_:expecting:)`), the most it can
-    /// block it, and so that no other test's main-actor work lands in a measured hop off it and back.
+    /// block it, and so that no other test's main-actor work lands in a measured hop off it and back. `checkpoint`
+    /// runs after each of the three, outside its time, with "apply", "undo" or "redo" (#357).
     @MainActor
-    static func run(on repository: any LedgerRepository) throws -> Timing {
+    static func run(
+        on repository: any LedgerRepository,
+        checkpoint: @MainActor (String) throws -> Void = { _ in },
+    ) throws -> Timing {
         let request = try request(in: repository)
         let ids = Set(request.selection.map(\.id))
         let apply = DefaultApplyBulkEditUseCase(repository: repository)
@@ -107,6 +111,7 @@ enum BulkEditUseCaseTiming {
         _ = try changes.impact(of: change)
         let outcome = try changes.outcome(of: change)
         let applyTime = clock.now - start
+        try checkpoint("apply")
         let applied = try details()
 
         start = clock.now
@@ -114,6 +119,7 @@ enum BulkEditUseCaseTiming {
             throw StaleRun()
         }
         let undoTime = clock.now - start
+        try checkpoint("undo")
         let afterUndo = try details()
 
         start = clock.now
@@ -121,6 +127,7 @@ enum BulkEditUseCaseTiming {
             throw StaleRun()
         }
         let redoTime = clock.now - start
+        try checkpoint("redo")
         return Timing(
             apply: applyTime,
             undo: undoTime,

@@ -8,25 +8,31 @@
 
     /// Where an incremental write's time goes, from the repository's test hooks: each mark is the time since
     /// `begin()`. The first includes the use case and `LedgerWriteSet`; "saved" ends the `save()`; the rest of
-    /// the write's total is the in-memory ledger's reread (#265, why Redo took twice Undo's time).
+    /// the write's total is the in-memory ledger's reread (#265, why Redo took twice Undo's time). The same hooks
+    /// record which path each write took (`trace`, #357), and `problems(_:from:)` checks it against the change.
     @MainActor
     final class WritePhases {
         private let clock = ContinuousClock()
         private let repository: SwiftDataLedgerRepository
         private var start: ContinuousClock.Instant
         private var marks: [String] = []
+        private(set) var trace = LedgerWriteTrace()
+        private var writesAtStart: UInt64
 
         init(on repository: SwiftDataLedgerRepository) {
             self.repository = repository
             start = clock.now
-            repository.afterStep = { [weak self] step in self?.mark("\(step)") }
-            repository.beforeSave = { [weak self] _ in self?.mark("beforeSave") }
-            repository.afterSave = { [weak self] in self?.mark("saved") }
+            writesAtStart = repository.writes
+            repository.afterStep = { [weak self] step in self?.mark("\(step)", .step(step)) }
+            repository.beforeSave = { [weak self] _ in self?.mark("beforeSave", .beforeSave) }
+            repository.afterSave = { [weak self] in self?.mark("saved", .saved) }
         }
 
         func begin() {
             start = clock.now
             marks = []
+            trace = LedgerWriteTrace()
+            writesAtStart = repository.writes
         }
 
         func stop() {
@@ -39,8 +45,21 @@
             (marks + ["total \(clock.now - start)"]).joined(separator: ", ")
         }
 
-        private func mark(_ name: String) {
+        /// What's wrong with the writes since `begin()`, for an action that should store `before` as the ledger
+        /// now reads in one incremental write on `LedgerWriteTuning`'s paths (#357). Empty when it did.
+        func problems(_ name: String, from before: LedgerSnapshot) throws -> [String] {
+            LedgerWriteTrace.problems(
+                name,
+                from: before,
+                to: try repository.load(),
+                trace: trace,
+                writes: repository.writes &- writesAtStart,
+            )
+        }
+
+        private func mark(_ name: String, _ event: LedgerWriteTrace.Event) {
             marks.append("\(name) \(clock.now - start)")
+            trace.record(event)
         }
     }
 
@@ -82,6 +101,8 @@
             let undo: Duration
             let redo: Duration
             let phases: String
+            /// Each write's path against `LedgerWriteTuning`'s (#357); the ladder's overrides change it on purpose.
+            let problems: [String]
         }
 
         /// The Bulk Edit, its Undo (the rows put back as they were) and its Redo, each one write, timed.
@@ -94,20 +115,26 @@
             defer { phases.stop() }
             let edit = try clock.measure { try repository.mutate { _ in edited } }
             let editPhases = phases.summary
+            var problems = try phases.problems("bulk edit: edit", from: original)
             try expectTransactions(on: repository, as: edited, ids)
+            var before = try repository.load()
             phases.begin()
             let undo = try clock.measure { try repository.mutate { _ in original } }
             let undoPhases = phases.summary
+            problems += try phases.problems("bulk edit: undo", from: before)
             try expectTransactions(on: repository, as: original, ids)
+            before = try repository.load()
             phases.begin()
             let redo = try clock.measure { try repository.mutate { _ in edited } }
             let redoPhases = phases.summary
+            problems += try phases.problems("bulk edit: redo", from: before)
             try expectTransactions(on: repository, as: edited, ids)
             return BulkEditTiming(
                 edit: edit,
                 undo: undo,
                 redo: redo,
                 phases: "edit [\(editPhases)], undo [\(undoPhases)], redo [\(redoPhases)]",
+                problems: problems,
             )
         }
 
@@ -127,9 +154,12 @@
         /// the user waits for it: Tester2's baselines (6434640188) put the repository's own write near 1 s at scale
         /// 1, and the Product Manager's note (D396.4, 6434679910) accepts up to 2.0 s with a progress sheet. The
         /// earlier 1.0 s bound (#270) was for this write alone; `BulkEditUseCaseTimingTests` and
-        /// `bulkEditUseCase()` hold the same 2.0 s for the whole use case, rules included.
+        /// `bulkEditUseCase()` hold the same 2.0 s for the whole use case, rules included. Reported, not gating,
+        /// since #357 (`TimingScale.report`); `LITTLE_ORBIT_TIMING_GATE=1` gates it on the reference Mac.
         static let bulkEditBound: Duration = .seconds(2)
 
+        /// Gates on each write being one incremental save that links the 3,334 rows from their parents (#357), the
+        /// path that took #270's edit from 65–76 s to about 1 s; the times are reported.
         @Test("A Bulk Edit of 3,334 rows in a ledger of 10,000, undone and redone (#270, D398)")
         func bulkEdit() throws {
             let (repository, folder) = try Self.reopenCopy()
@@ -140,9 +170,10 @@
                     + "edit \(timing.edit), undo \(timing.undo), redo \(timing.redo)"
             )
             print("SwiftData timing phases: bulk edit: \(timing.phases)")
-            try TimingScale.expect("bulk edit: edit", timing.edit, under: Self.bulkEditBound)
-            try TimingScale.expect("bulk edit: undo", timing.undo, under: Self.bulkEditBound)
-            try TimingScale.expect("bulk edit: redo", timing.redo, under: Self.bulkEditBound)
+            #expect(timing.problems.isEmpty, "\(timing.problems)")
+            try TimingScale.report("bulk edit: edit", timing.edit, under: Self.bulkEditBound)
+            try TimingScale.report("bulk edit: undo", timing.undo, under: Self.bulkEditBound)
+            try TimingScale.report("bulk edit: redo", timing.redo, under: Self.bulkEditBound)
         }
 
         /// Main's whole-store write re-saves every record (Tester2: 65–76 s for this edit). The incremental write
