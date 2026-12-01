@@ -11,15 +11,19 @@ extension CSVImportViewModel {
     }
 
     /// A newly opened file's first choices: the remembered ones for its layout, otherwise its format's suggested
-    /// mapping with the detected date format and decimal separator. A remembered date format the file's dates
-    /// can't be read with gives way to the detected one, as it would in the picker.
+    /// mapping with the detected date format and decimal separator. Detection still decides the format: for the
+    /// mapping, remembered choices win over a preset's suggested one. A Debit & Credit file takes only its column
+    /// fields from them, because its date and amount formats are fixed (#60), so it always reads with those.
+    /// A remembered date format the file's dates can't be read with gives way to the detected one, as it would in
+    /// the picker (PM on #368).
     func applyFirstChoices(for file: ImportFile) {
         let remembered = useCases.rememberedChoices.choices(for: ImportHeaderLayout(header: file.table.header))
+        let format = showsReadFormat ? remembered : nil
         usesRememberedChoices = remembered != nil
         pickedDateOrder = nil
-        pickedSeparator = remembered?.decimalSeparator
+        pickedSeparator = format?.decimalSeparator
         setMapping(remembered?.mapping ?? file.suggestedMapping)
-        if let order = remembered?.dateOrder, dateOrderChoices.contains(order) {
+        if let order = format?.dateOrder, dateOrderChoices.contains(order) {
             dateOrder = order
         }
     }
