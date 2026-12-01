@@ -43,6 +43,8 @@ public final class CSVImportViewModel {
         }
     }
     public internal(set) var choices = ImportChoices()
+    /// D387.5: the Columns step was filled in from the last import of a file with this header layout.
+    public internal(set) var usesRememberedChoices = false
     public private(set) var preview: ImportPreview?
     public var selection: Set<Int> = [] {
         didSet {
@@ -95,8 +97,8 @@ public final class CSVImportViewModel {
     var ledger = TransactionLedger()
     @ObservationIgnored let money: MoneyFormatter
     /// A date format or decimal separator the user picked; changing a column keeps it (UI Designer #190).
-    @ObservationIgnored private var pickedDateOrder: ImportDateOrder?
-    @ObservationIgnored private var pickedSeparator: ImportDecimalSeparator?
+    @ObservationIgnored var pickedDateOrder: ImportDateOrder?
+    @ObservationIgnored var pickedSeparator: ImportDecimalSeparator?
     @ObservationIgnored private var isApplyingDetection = false
     /// The sheet closed, so late results from work still running are dropped.
     @ObservationIgnored var isClosed = false
@@ -193,9 +195,7 @@ public final class CSVImportViewModel {
         choices = ImportChoices()
         receipt = nil
         isUndone = false
-        pickedDateOrder = nil
-        pickedSeparator = nil
-        setMapping(file.suggestedMapping)
+        applyFirstChoices(for: file)
         step = .columns
         ImportLog.opened(rows: file.rowCount, columns: file.table.header.count)
     }
@@ -245,7 +245,7 @@ public final class CSVImportViewModel {
             }
     }
 
-    private func setMapping(_ newMapping: ImportColumnMapping) {
+    func setMapping(_ newMapping: ImportColumnMapping) {
         mapping = newMapping
         guard let file else { return }
         let detected = useCases.pipeline.detect(file, mapping: newMapping, locale: locale)
@@ -483,6 +483,7 @@ public final class CSVImportViewModel {
             step = .summary
             changed()
             importRevision = revision()
+            rememberChoices()
             ImportLog.imported(receipt?.importedCount ?? 0)
         } catch {
             ImportLog.event(.commitFailed)

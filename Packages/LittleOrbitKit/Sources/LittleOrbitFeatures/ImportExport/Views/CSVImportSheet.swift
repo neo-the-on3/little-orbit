@@ -176,6 +176,9 @@
                 if let note = model.formatNote {
                     Label(note, systemImage: "info.circle")
                 }
+                if let note = model.rememberedChoicesNote {
+                    Text(note)
+                }
             }
             Section {
                 ForEach(model.columnRows) { column in

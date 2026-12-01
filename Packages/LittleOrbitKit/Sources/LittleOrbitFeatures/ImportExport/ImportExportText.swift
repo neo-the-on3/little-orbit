@@ -85,6 +85,14 @@ enum ImportExportText {
         FeatureText.string("Columns", comment: "CSV import: the step where each column gets a field.")
     }
 
+    static var usingRememberedChoices: String {
+        FeatureText.string(
+            "Using your choices from the last file with these columns.",
+            comment:
+                "CSV import: a note on the Columns step when each column’s field, the date format and the decimal separator were filled in from the last import of a file with the same column names (D387.5). Every choice can still be changed.",
+        )
+    }
+
     static var matchStep: String {
         FeatureText.string(
             "Match",
