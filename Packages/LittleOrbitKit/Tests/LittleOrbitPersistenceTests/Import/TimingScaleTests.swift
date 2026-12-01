@@ -52,4 +52,31 @@ struct TimingScaleTests {
         print("Timing scale: \(TimingScale.variable) gives \(scale)")
         #expect(TimingScale.range.contains(scale))
     }
+
+    @Test("A report doesn't fail on a time over its bound, unless the gate is on (#357)")
+    func reportOnlyGatesWithTheGate() throws {
+        try TimingScale.report("report within", .milliseconds(99), under: .milliseconds(100), environment: [:])
+        // Over the bound: a warning in the log, not a failure.
+        try TimingScale.report("report over", .seconds(9), under: .milliseconds(100), environment: [:])
+        #expect(!TimingScale.gates([:]))
+        #expect(!TimingScale.gates([TimingScale.gateVariable: "0"]))
+        let gated = [TimingScale.gateVariable: "1"]
+        #expect(TimingScale.gates(gated))
+        try TimingScale.report("gated within", .milliseconds(99), under: .milliseconds(100), environment: gated)
+        withKnownIssue("With the gate on, a report is the bound") {
+            try TimingScale.report("gated over", .seconds(9), under: .milliseconds(100), environment: gated)
+        }
+    }
+
+    @Test("A report still refuses a scale that isn't a number (#357)")
+    func reportRefusesUnparsableScale() {
+        #expect(throws: TimingScale.Unparsable.self) {
+            try TimingScale.report(
+                "probe",
+                .milliseconds(1),
+                under: .seconds(1),
+                environment: [TimingScale.variable: "abc"],
+            )
+        }
+    }
 }
