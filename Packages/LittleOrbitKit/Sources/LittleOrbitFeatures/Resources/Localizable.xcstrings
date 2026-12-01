@@ -49,6 +49,19 @@
         }
       }
     },
+    "%1$@ from %2$@": {
+      "comment": "Net wealth report month row subtitle: %1$@ is the signed change (“+₹1,000.00”), %2$@ the month before (“Sep 2026”).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ from %2$@"
+          }
+        }
+      }
+    },
     "%1$@ from %2$@ to %3$@": {
       "comment": "An Undo or Redo name, delete toast or undo notice, with where it happened: a transfer's two accounts. %1$@ is the action, such as \"Edit Transfer\"; %2$@ and %3$@ are the From and To account names.",
       "extractionState": "manual",
@@ -916,6 +929,19 @@
           "stringUnit": {
             "state": "translated",
             "value": "Accounts"
+          }
+        }
+      }
+    },
+    "Accounts you include in net wealth will appear here.": {
+      "comment": "Net wealth report empty state message, under “No Net Wealth to Show”.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accounts you include in net wealth will appear here."
           }
         }
       }
@@ -2496,6 +2522,19 @@
         }
       }
     },
+    "Change": {
+      "comment": "Net wealth report: the Mac table’s column of each month’s change from the month before.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
     "Change Account": {
       "comment": "Bulk edit: VoiceOver name of the toggle that turns on Account, so it reads apart from the Account field next to it.",
       "extractionState": "manual",
@@ -2933,6 +2972,19 @@
         }
       }
     },
+    "Down %1$@ since %2$@": {
+      "comment": "Net wealth report change line: %1$@ is the fall (unsigned amount), %2$@ the range’s first month (“May 2026”).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down %1$@ since %2$@"
+          }
+        }
+      }
+    },
     "Hidden": {
       "comment": "Spending report account filter: the note on a hidden account’s row. Its spending counts while it’s ticked (D417).",
       "extractionState": "manual",
@@ -2942,6 +2994,32 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hidden"
+          }
+        }
+      }
+    },
+    "How is my net wealth changing?": {
+      "comment": "The net wealth report’s title, a plain question: its row on Reports and its heading.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is my net wealth changing?"
+          }
+        }
+      }
+    },
+    "Last 6 Months": {
+      "comment": "Over-time report period preset: this calendar month and the five before it.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 6 Months"
           }
         }
       }
@@ -2959,6 +3037,45 @@
         }
       }
     },
+    "Net Wealth": {
+      "comment": "Navigation title of the net wealth over time report.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net Wealth"
+          }
+        }
+      }
+    },
+    "Net wealth": {
+      "comment": "Net wealth report: the chart’s one series, as the Audio Graph names it.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net wealth"
+          }
+        }
+      }
+    },
+    "Net wealth at the end of %1$@ · %2$@": {
+      "comment": "Net wealth report caption under the end-of-range total: %1$@ is the month (“October 2026”), %2$@ the currency code.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net wealth at the end of %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Next Period": {
       "comment": "Report › button (⌘→ on macOS): the month, quarter or year after the one shown.",
       "extractionState": "manual",
@@ -2972,6 +3089,45 @@
         }
       }
     },
+    "No change from %@": {
+      "comment": "Net wealth report month row subtitle when the month end equals the month before: %@ is that month (“Sep 2026”).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No change from %@"
+          }
+        }
+      }
+    },
+    "No change since %@": {
+      "comment": "Net wealth report change line when the last month end equals the first: %@ is the first month (“May 2026”).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No change since %@"
+          }
+        }
+      }
+    },
+    "No Net Wealth to Show": {
+      "comment": "Net wealth report empty state title: no account in the shown currency counts toward net wealth.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Net Wealth to Show"
+          }
+        }
+      }
+    },
     "Only %1$@ accounts are listed because the report shows %1$@.": {
       "comment": "Report account list footer: %1$@ is the report's currency code, “Only INR accounts are listed because the report shows INR.”",
       "extractionState": "manual",
@@ -2981,6 +3137,19 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only %1$@ accounts are listed because the report shows %1$@."
+          }
+        }
+      }
+    },
+    "Only %@ accounts that count toward net wealth are listed.": {
+      "comment": "Net wealth report account filter footer: %@ is the shown currency code (“Only INR accounts that count toward net wealth are listed.”).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %@ accounts that count toward net wealth are listed."
           }
         }
       }
@@ -3007,6 +3176,32 @@
           "stringUnit": {
             "state": "translated",
             "value": "All"
+          }
+        }
+      }
+    },
+    "report.column.month": {
+      "comment": "Over-time reports: the Mac table’s month column, and the audio graph’s month axis.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        }
+      }
+    },
+    "report.netWealth.column": {
+      "comment": "Net wealth report: the Mac table’s column of month-end net wealth.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net Wealth"
           }
         }
       }
@@ -7764,6 +7959,19 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unrecognised amount"
+          }
+        }
+      }
+    },
+    "Up %1$@ since %2$@": {
+      "comment": "Net wealth report change line: %1$@ is the rise (unsigned amount), %2$@ the range’s first month (“May 2026”).",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up %1$@ since %2$@"
           }
         }
       }

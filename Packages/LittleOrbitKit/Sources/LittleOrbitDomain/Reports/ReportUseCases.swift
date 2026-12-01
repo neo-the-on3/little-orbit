@@ -66,3 +66,21 @@ public enum ReportWork {
         return result
     }
 }
+
+/// Loads “How is my net wealth changing?” (#184 slice 6). Its view model depends only on this protocol.
+public protocol LoadNetWealthReportUseCase: Sendable {
+    /// Month-end net wealth for `query`, in its currency or, when no counting account uses it, D420.4's.
+    func netWealthReport(_ query: NetWealthReportQuery) async throws -> NetWealthReport
+}
+
+/// The spending report's use case reads the same whole-ledger snapshot, so it serves net wealth too, and the
+/// composition root needs no new wiring.
+extension DefaultLoadSpendingReportUseCase: LoadNetWealthReportUseCase {
+    public func netWealthReport(_ query: NetWealthReportQuery) async throws -> NetWealthReport {
+        let snapshot = try source.backupSnapshot()
+        let defaultCurrency = defaultCurrency
+        return try await ReportWork.offMain {
+            NetWealthReportBuilder.report(in: snapshot, query: query, defaultCurrency: defaultCurrency)
+        }
+    }
+}
