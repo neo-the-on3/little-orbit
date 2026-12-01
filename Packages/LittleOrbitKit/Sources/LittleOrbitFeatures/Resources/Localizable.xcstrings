@@ -7829,6 +7829,19 @@
         }
       }
     },
+    "Using your choices from the last file with these columns.": {
+      "comment": "CSV import: a note on the Columns step when each column’s field, the date format and the decimal separator were filled in from the last import of a file with the same column names (D387.5). Every choice can still be changed.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using your choices from the last file with these columns."
+          }
+        }
+      }
+    },
     "Version %lld": {
       "comment": "A backup's format version in its detail. %lld is the version number.",
       "extractionState": "manual",

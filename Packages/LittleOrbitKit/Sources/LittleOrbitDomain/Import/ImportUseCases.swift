@@ -165,16 +165,28 @@ public struct DefaultImportLedgerUseCase: ImportLedgerUseCase {
 public struct ImportUseCases {
     public var pipeline: any ImportPipeline
     public var ledger: any ImportLedgerUseCase
+    /// The Columns step's choices per header layout (D387.5), shared by every import sheet this value opens.
+    public var rememberedChoices: any ImportChoicesMemory
 
-    public init(pipeline: any ImportPipeline, ledger: any ImportLedgerUseCase) {
+    public init(
+        pipeline: any ImportPipeline,
+        ledger: any ImportLedgerUseCase,
+        rememberedChoices: any ImportChoicesMemory = InMemoryImportChoicesMemory(),
+    ) {
         self.pipeline = pipeline
         self.ledger = ledger
+        self.rememberedChoices = rememberedChoices
     }
 
-    public init(repository: any LedgerRepository, formats: ImportFormats = ImportFormats()) {
+    public init(
+        repository: any LedgerRepository,
+        formats: ImportFormats = ImportFormats(),
+        rememberedChoices: any ImportChoicesMemory = InMemoryImportChoicesMemory(),
+    ) {
         self.init(
             pipeline: DefaultImportPipeline(formats: formats),
             ledger: DefaultImportLedgerUseCase(repository: repository),
+            rememberedChoices: rememberedChoices,
         )
     }
 }
