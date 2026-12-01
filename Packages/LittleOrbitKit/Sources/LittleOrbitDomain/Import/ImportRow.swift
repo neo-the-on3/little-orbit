@@ -273,9 +273,14 @@ public enum ImportText {
         LedgerText.trimmedOptional(text)
     }
 
+    /// For tests (#366): when a test binds it for its task, `nameKey` calls it once per name it keys, so the test
+    /// can count the names an import plan keys without timing it. Unbound, and so `nil`, everywhere else.
+    @TaskLocal static var nameKeyProbe: (@Sendable () -> Void)?
+
     /// Case- and space-insensitive key for matching names (D38, design rule “by name, ignoring case and extra
     /// spaces”).
     public static func nameKey(_ name: String) -> String {
-        LedgerText.nameKey(name.split(whereSeparator: \.isWhitespace).joined(separator: " "))
+        nameKeyProbe?()
+        return LedgerText.nameKey(name.split(whereSeparator: \.isWhitespace).joined(separator: " "))
     }
 }
