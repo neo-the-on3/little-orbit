@@ -34,9 +34,28 @@ struct ReportsAvailabilityTests {
         #expect(ReportsAvailability(snapshot: LedgerSnapshot(accounts: [Self.savings])) == .noTransactions)
     }
 
-    @Test("A hidden account is still an account")
-    func hiddenAccount() {
-        #expect(ReportsAvailability(snapshot: LedgerSnapshot(accounts: [Self.wallet])) == .noTransactions)
+    @Test("#362: given only the hidden Old Wallet and no transactions, Reports asks for an account, not a transaction")
+    func onlyHiddenAccount() {
+        #expect(ReportsAvailability(snapshot: LedgerSnapshot(accounts: [Self.wallet])) == .noAccounts)
+    }
+
+    @Test("#362: once Old Wallet is unhidden, Reports asks for a transaction")
+    func unhiddenAccount() {
+        var wallet = Self.wallet
+        wallet.isHidden = false
+        #expect(ReportsAvailability(snapshot: LedgerSnapshot(accounts: [wallet])) == .noTransactions)
+    }
+
+    @Test("#362: a visible Everyday Savings beside the hidden Old Wallet still asks for a transaction")
+    func visibleBesideHidden() {
+        let snapshot = LedgerSnapshot(accounts: [Self.savings, Self.wallet])
+        #expect(ReportsAvailability(snapshot: snapshot) == .noTransactions)
+    }
+
+    @Test("#362: a transaction in a hidden account still fills Reports in, as reports count hidden accounts (D417.1)")
+    func transactionInHiddenAccount() {
+        let snapshot = LedgerSnapshot(accounts: [Self.wallet], transactions: [Self.expense(Self.wallet)])
+        #expect(ReportsAvailability(snapshot: snapshot) == .ready)
     }
 
     @Test("A deleted transaction, or one in a deleted account, doesn't fill Reports in")
